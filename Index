@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Transaksi - FF Store</title>
+    <style>
+        :root { --primary: #ff6200; --dark: #0f0f0f; --card: #1e1e1e; --text: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--dark); color: var(--text); padding: 20px; }
+        .container { max-width: 450px; margin: auto; }
+        .card { background: var(--card); padding: 25px; border-radius: 15px; border: 1px solid #333; text-align: center; }
+        .data-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #333; }
+        .label { color: #888; font-size: 0.9rem; }
+        .value { font-weight: bold; color: var(--primary); }
+        .success-icon { font-size: 3rem; color: #27ae60; margin-bottom: 10px; }
+        .btn-back { background: #333; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; margin-top: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="success-icon">✓</div>
+        <h2 style="margin-bottom: 20px;">Data Pesanan</h2>
+        
+        <div class="data-row">
+            <span class="label">Player ID:</span>
+            <span class="value" id="display-uid">-</span>
+        </div>
+        <div class="data-row">
+            <span class="label">Nominal:</span>
+            <span class="value" id="display-dm">- DM</span>
+        </div>
+        <div class="data-row">
+            <span class="label" id="display-method-label">Nomor:</span>
+            <span class="value" id="display-wallet">-</span>
+        </div>
+        <div class="data-row">
+            <span class="label">Status:</span>
+            <span class="value" style="color: #27ae60;">Berhasil Terkirim</span>
+        </div>
+
+        <button class="btn-back" onclick="window.history.back()">Kembali</button>
+    </div>
+</div>
+
+<script>
+    // Mengambil data dari localStorage
+    document.getElementById('display-uid').innerText = localStorage.getItem('last_uid') || 'Tidak ada data';
+    document.getElementById('display-dm').innerText = (localStorage.getItem('last_dm') || '0') + ' Diamonds';
+    document.getElementById('display-wallet').innerText = localStorage.getItem('last_wallet') || 'Tidak ada data';
+    
+    const method = localStorage.getItem('last_method') || 'E-Wallet';
+    document.getElementById('display-method-label').innerText = "Nomor " + method + ":";
+</script>
+
+</body>
+</html>
