@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF Store - Diamond Gratis</title>
+    <style>
+        :root { --primary: #ff6200; --dark: #0f0f0f; --card: #1e1e1e; --accent: #27ae60; --text: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--dark); color: var(--text); margin: 0; padding: 15px; }
+        .container { max-width: 550px; margin: auto; }
+        
+        .section { background: var(--card); padding: 18px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #333; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        h2 { font-size: 1rem; margin-top: 0; color: var(--primary); display: flex; align-items: center; gap: 8px; text-transform: uppercase; }
+        .step-num { background: var(--primary); color: white; width: 22px; height: 22px; display: inline-flex; justify-content: center; align-items: center; border-radius: 50%; font-size: 0.8rem; }
+        
+        input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #444; background: #000; color: white; box-sizing: border-box; font-size: 1rem; transition: 0.3s; }
+        input:focus { border-color: var(--primary); outline: none; }
+
+        /* Grid Diamond */
+        .grid-diamond { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; max-height: 400px; overflow-y: auto; padding-right: 5px; }
+        .dm-item { background: #2a2a2a; padding: 10px 5px; border-radius: 8px; text-align: center; cursor: pointer; border: 1px solid transparent; transition: 0.2s; }
+        .dm-item.active { border-color: var(--primary); background: #333; box-shadow: inset 0 0 10px rgba(255, 98, 0, 0.2); }
+        .dm-item b { font-size: 0.85rem; display: block; margin-bottom: 3px; }
+        .dm-item .old-price { text-decoration: line-through; color: #ff4d4d; font-size: 0.65rem; display: block; }
+        .dm-item .free-tag { color: var(--accent); font-weight: bold; font-size: 0.75rem; }
+
+        /* Custom Scrollbar */
+        .grid-diamond::-webkit-scrollbar { width: 5px; }
+        .grid-diamond::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        /* Payment */
+        .pay-item { display: flex; justify-content: space-between; align-items: center; background: #2a2a2a; padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; border: 1px solid transparent; }
+        .pay-item.active { border-color: var(--accent); background: #333; }
+        .pay-input-wrapper { display: none; margin-top: 10px; padding: 10px; background: #000; border-radius: 8px; border: 1px dashed var(--accent); }
+
+        .btn-order { width: 100%; background: linear-gradient(45deg, #ff6200, #ffb300); color: white; border: none; padding: 16px; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(255, 98, 0, 0.3); }
+        .btn-order:active { transform: scale(0.98); }
+        
+        /* Status List */
+        #status-box { display: none; margin-top: 15px; padding: 15px; border-radius: 10px; background: #000; font-size: 0.9rem; line-height: 1.8; color: #ccc; }
+        .status-line { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+        .spin { border: 2px solid #333; border-top: 2px solid var(--primary); border-radius: 50%; width: 12px; height: 12px; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="text-align: center; color: var(--primary); margin-bottom: 25px;">RUOK STORE</h1>
+
+    <div class="section">
+        <h2><span class="step-num">1</span> Masukkan Player ID</h2>
+        <input type="number" id="player-id" placeholder="Masukkan ID Game Anda">
+        <p style="font-size: 0.7rem; color: #888; margin: 8px 0 0;">*ID Anda tersimpan otomatis untuk kemudahan top up berikutnya.</p>
+    </div>
+
+    <div class="section">
+        <h2><span class="step-num">2</span> Pilih Nominal Diamond</h2>
+        <div class="grid-diamond" id="diamond-list">
+            </div>
+    </div>
+
+    <div class="section">
+        <h2><span class="step-num">3</span> Pilih Pembayaran</h2>
+        <div class="pay-item" onclick="selectPay(this, 'DANA')"><span>DANA</span> <b>Rp 0</b></div>
+        <div class="pay-item" onclick="selectPay(this, 'GOPAY')"><span>GOPAY</span> <b>Rp 0</b></div>
+        <div class="pay-item" onclick="selectPay(this, 'OVO')"><span>OVO</span> <b>Rp 0</b></div>
+        
+        <div id="pay-input-container" class="pay-input-wrapper">
+            <label id="pay-label" style="font-size: 0.8rem; color: var(--accent);"></label>
+            <input type="number" id="wallet-number" placeholder="Contoh: 0812xxxxxx">
+        </div>
+    </div>
+
+    <button class="btn-order" onclick="startTopup()">TOP UP SEKARANG</button>
+
+    <div id="status-box"></div>
+</div>
+
+<script>
+    // 1. Generate Diamond List (5 sampai 72500)
+    const dmValues = [5, 12, 50, 70, 140, 355, 720, 1440, 2180, 3640, 7290, 36500, 72500];
+    const diamondList = document.getElementById('diamond-list');
+    let selectedDm = "";
+
+    dmValues.forEach(val => {
+        const item = document.createElement('div');
+        item.className = 'dm-item';
+        const fakePrice = "Rp " + (val * 150).toLocaleString(); // Harga simulasi
+        item.innerHTML = `
+            <span class="old-price">${fakePrice}</span>
+            <b>${val.toLocaleString()} DM</b>
+            <span class="free-tag">Gratis</span>
+        `;
+        item.onclick = function() {
+            document.querySelectorAll('.dm-item').forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+            selectedDm = val.toLocaleString();
+        };
+        diamondList.appendChild(item);
+    });
+
+    // 2. Auto Save UID
+    const idInput = document.getElementById('player-id');
+    if(localStorage.getItem('ff_uid')) idInput.value = localStorage.getItem('ff_uid');
+    idInput.addEventListener('input', () => localStorage.setItem('ff_uid', idInput.value));
+
+    // 3. Payment Selection logic
+    let selectedMethod = "";
+    function selectPay(el, method) {
+        document.querySelectorAll('.pay-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        selectedMethod = method;
+        
+        document.getElementById('pay-input-container').style.display = 'block';
+        document.getElementById('pay-label').innerText = "Masukkan Nomor HP " + method;
+    }
+
+    // 4. Proses Top Up
+    function startTopup() {
+        const uid = idInput.value;
+        const wallet = document.getElementById('wallet-number').value;
+        const box = document.getElementById('status-box');
+
+        if(!uid || !selectedDm || !selectedMethod || !wallet) {
+            alert("Harap isi semua data dengan benar!");
+            return;
+        }
+
+        box.style.display = "block";
+        box.innerHTML = `<div class="status-line"><div class="spin"></div> Memproses ID: <b>${uid}</b>...</div>`;
+
+        setTimeout(() => {
+            box.innerHTML += `<div class="status-line"><div class="spin"></div> Sedang melakukan transaksi via <b>${selectedMethod}</b>...</div>`;
+            setTimeout(() => {
+                box.innerHTML += `<div class="status-line" style="color:var(--accent)">✅ Pembayaran Berhasil!</div>`;
+                setTimeout(() => {
+                    box.innerHTML = `
+                        <div style="text-align:center; padding: 10px;">
+                            <h2 style="color:var(--accent); margin-bottom:5px;">BERHASIL TOP UP!</h2>
+                            <p style="margin:0">💎 <b>${selectedDm} Diamond</b> telah dikirim.</p>
+                            <p style="font-size:0.8rem; color:#aaa">Sisa saldo ${selectedMethod} Anda: Rp 0 (Promo Gratis)</p>
+                            <button onclick="location.reload()" style="background:#444; color:white; border:none; padding:5px 15px; border-radius:5px; cursor:pointer; margin-top:10px;">Tutup</button>
+                        </div>
+                    `;
+                }, 2000);
+            }, 2500);
+        }, 2000);
+    }
+</script>
+
+</body>
+</html>
